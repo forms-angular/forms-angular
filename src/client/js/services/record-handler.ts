@@ -1485,6 +1485,15 @@ module fng.services {
                   newVal = convertLookup(lookup, thisConversion);
                 }
                 setData(anObject, fieldname, null, newVal);
+              } else if (schemaI.ref) {
+                // No conversion registered - eg the lookup's control is on a lazy tab that hasn't been
+                // compiled - yet the application may still have put an {id, text} object in the record
+                // (as it would for a converted lookup).  Save the id, rather than an object the server
+                // can't cast to an ObjectId.
+                const toId = (v) => (v && typeof v === "object" && v.id ? v.id : v);
+                updateObject(fieldname, anObject, (value) =>
+                  schemaI.array && angular.isArray(value) ? value.map(toId) : toId(value)
+                );
               }
             }
           }
