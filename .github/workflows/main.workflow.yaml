@@ -41,4 +41,4 @@ jobs:
         run: npm run build
 
       - name: Run tests
-        run: gulp all
+        run: npx gulp all
