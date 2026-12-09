@@ -16,8 +16,36 @@ module fng.directives {
     };
   }
 
+  // the attributes that let the host app's security rules hide or disable one item of a sub-menu (and let its
+  // "identify page elements" feature find the item's own id, rather than the id of the sub-menu it is in).
+  // unlike the top-level items (see modelControllerDropdown), these can't use isHidden($index) or dropdownClass($index),
+  // as $index is the item's position in the sub-menu, not in $scope.items, so they use the item (choice) itself
+  function subMenuItemAttrs(SecurityService: fng.ISecurityService): string {
+    const oneTimeBinding = formsAngular.elemSecurityFuncBinding !== "normal";
+    const bindingStr = oneTimeBinding ? "::" : "";
+    const explicitlyHidden = "(choice.isHidden && choice.isHidden())";
+    const explicitlyDisabled = "(choice.isDisabled && choice.isDisabled())";
+    let result: string;
+    if (SecurityService.canDoSecurity("hidden")) {
+      if (oneTimeBinding) {
+        result = `ng-if="::(choice.divider || !isSecurelyHidden(choice.id))" ng-hide="${explicitlyHidden}"`;
+      } else {
+        result = `ng-hide="${explicitlyHidden} || (!choice.divider && isSecurelyHidden(choice.id))"`;
+      }
+      result += ` ${SecurityService.getHideableAttrs("{{ ::choice.id }}")}`;
+    } else {
+      result = `ng-hide="${explicitlyHidden}"`;
+    }
+    // a disabled item gets the .disabled class, which doClick() checks for (on the <a>'s parent) before doing anything
+    result += ` ng-class="{ divider: choice.divider, disabled: ${explicitlyDisabled} }"`;
+    if (SecurityService.canDoSecurity("disabled")) {
+      result += ` class="{{ ${bindingStr}(!choice.divider && isSecurelyDisabled(choice.id)) ? 'disabled' : 'normal' }}" ${SecurityService.getDisableableAttrs("{{ ::choice.id }}")}`;
+    }
+    return result;
+  }
+
   /*@ngInject*/
-  export function dropDownSubMenu($compile: angular.ICompileService): angular.IDirective {
+  export function dropDownSubMenu($compile: angular.ICompileService, SecurityService: fng.ISecurityService): angular.IDirective {
     return {
       restrict: "AE",
       replace: true,
@@ -27,9 +55,8 @@ module fng.directives {
           ' <a ng-show="choice.text || choice.textFunc" class="dropdown-option open-sub-menu" data-ng-mouseenter="mouseenter()">' +
           "   {{ choice.text || choice.textFunc() }}" +
           " </a>" +
-          // for now, the remainder of this template does not honour RBAC - come back to this if anyone ever reports it
           ' <ul class="uib-dropdown-menu dropdown-menu sub-menu">' +
-          `  <li ng-repeat="choice in choice.items" ng-attr-id="{{choice.id}}">` + //  ${itemVisibilityStr} ${itemDisabledStr}
+          `  <li ng-repeat="choice in choice.items" ng-attr-id="{{choice.id}}" ${subMenuItemAttrs(SecurityService)}>` +
           '   <drop-down-item data-ng-if="::!choice.items"></drop-down-item>' +
           '   <drop-down-sub-menu data-ng-if="::choice.items"></drop-down-sub-menu>' +
           "  </li>" +
