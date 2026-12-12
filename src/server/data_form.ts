@@ -2367,6 +2367,12 @@ export class FormsAngular {
               }
             })
             .catch((err) => {
+              if (err && err.name === "CastError" && err.path === "_id") {
+                return res.status(404).send({
+                  success: false,
+                  err: "Record not found",
+                });
+              }
               return res.status(400).send({
                 success: false,
                 err: util.inspect(err),

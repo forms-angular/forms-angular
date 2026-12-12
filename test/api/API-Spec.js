@@ -244,6 +244,22 @@ describe('API tests', function () {
                     assert(status === 404);
                 });
             });
+            describe('invalid ObjectId', function () {
+                before(function (done) {
+                    getItem('not-an-object-id', {}, function (err, result) {
+                        if (err) {
+                            throw err;
+                        }
+                        bData = result;
+                        done();
+                    });
+                });
+                it('should return 404 Record not found rather than a 400 CastError', function () {
+                    assert.strictEqual(status, 404);
+                    assert.strictEqual(bData.success, false);
+                    assert.strictEqual(bData.err, 'Record not found');
+                });
+            });
         });
         describe('collection read', function () {
             let aData, aPtr, bData, bPtr;

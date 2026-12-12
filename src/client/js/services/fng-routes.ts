@@ -190,7 +190,10 @@ module fng.services {
                   if (newPos === -1 && viewonlyPos === -1) {
                     actionPos = postActions.reduce((previousValue, currentValue) => {
                       let pos = lastParts.indexOf(currentValue);
-                      return pos > -1 ? pos : previousValue
+                      // Prefer pos 1 (/:id/:action/:tab) over pos 0 (/:id/:action) so a tab
+                      // name that matches another registered action (e.g. /edit/changes) does
+                      // not overwrite the action and leave the previous action as the id.
+                      return pos > previousValue ? pos : previousValue;
                     }, -1);
                     if (actionPos !== -1) {
                       locationParts -= (2 + actionPos);

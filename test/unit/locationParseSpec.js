@@ -53,6 +53,40 @@ describe('Location parsing', function () {
       expect(parsedObject.formName).toBe('myform');
     }));
 
+    it('should parse model/form/id/edit/tab', inject(function (RoutingService) {
+      var parsedObject = RoutingService.parsePathFunc()('/b_using_options/myform/5194c43185810b1e947cd8c2/edit/Main');
+      expect(parsedObject.modelName).toBe('b_using_options');
+      expect(parsedObject.id).toBe('5194c43185810b1e947cd8c2');
+      expect(parsedObject.newRecord).toBe(false);
+      expect(parsedObject.formName).toBe('myform');
+      expect(parsedObject.tab).toBe('Main');
+    }));
+
+  });
+
+  describe('$locationParse with registered actions', function () {
+    beforeEach(angular.mock.module('formsAngular', function (RoutingServiceProvider) {
+      RoutingServiceProvider.registerAction('changes');
+    }));
+
+    it('should parse model/form/id/changes', inject(function (RoutingService) {
+      var parsedObject = RoutingService.parsePathFunc()('/b_using_options/myform/5194c43185810b1e947cd8c2/changes');
+      expect(parsedObject.modelName).toBe('b_using_options');
+      expect(parsedObject.id).toBe('5194c43185810b1e947cd8c2');
+      expect(parsedObject.newRecord).toBe(false);
+      expect(parsedObject.formName).toBe('myform');
+      expect(parsedObject.tab).toBe(undefined);
+    }));
+
+    it('should prefer /:action/:tab over /:action when tab name matches a registered action', inject(function (RoutingService) {
+      var parsedObject = RoutingService.parsePathFunc()('/b_using_options/myform/5194c43185810b1e947cd8c2/edit/changes');
+      expect(parsedObject.modelName).toBe('b_using_options');
+      expect(parsedObject.id).toBe('5194c43185810b1e947cd8c2');
+      expect(parsedObject.newRecord).toBe(false);
+      expect(parsedObject.formName).toBe('myform');
+      expect(parsedObject.tab).toBe('changes');
+    }));
+
   });
 
 });
