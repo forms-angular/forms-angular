@@ -1494,4 +1494,53 @@ describe('API tests', function () {
             assert.strictEqual(record.sysUserData.secureRef, id);
         });
     });
+    describe('entityListAll text filter (q)', function () {
+        it('filters case-insensitively across primary list field and respects findFunc', function (done) {
+            const mockReq = {
+                url: '/api/b_using_options/listAll?c=false&q=accepted2',
+                query: { c: 'false', q: 'accepted2' },
+                params: { resourceName: 'b_using_options' }
+            };
+            const mockRes = {
+                status: function (code, err) { done(err || new Error('Unexpected status ' + code)); },
+                send: function (data) {
+                    assert.strictEqual(data.length, 1);
+                    assert.strictEqual(data[0].surname, 'IsAccepted2');
+                    done();
+                }
+            };
+            fngInstance.entityListAll()(mockReq, mockRes);
+        });
+        it('matches text in secondary list fields', function (done) {
+            const mockReq = {
+                url: '/api/b_using_options/listAll?c=false&q=john',
+                query: { c: 'false', q: 'john' },
+                params: { resourceName: 'b_using_options' }
+            };
+            const mockRes = {
+                status: function (code, err) { done(err || new Error('Unexpected status ' + code)); },
+                send: function (data) {
+                    assert.strictEqual(data.length, 1);
+                    assert.strictEqual(data[0].forename, 'John');
+                    done();
+                }
+            };
+            fngInstance.entityListAll()(mockReq, mockRes);
+        });
+        it('still enforces findFunc when filtering', function (done) {
+            const mockReq = {
+                url: '/api/b_using_options/listAll?c=false&q=jones',
+                query: { c: 'false', q: 'jones' },
+                params: { resourceName: 'b_using_options' }
+            };
+            const mockRes = {
+                status: function (code, err) { done(err || new Error('Unexpected status ' + code)); },
+                send: function (data) {
+                    assert.strictEqual(data.length, 0);
+                    done();
+                }
+            };
+            fngInstance.entityListAll()(mockReq, mockRes);
+        });
+    });
 });

@@ -477,6 +477,9 @@ declare module fng {
     conversionsModified? : boolean;
     pageSize: any;
     pagesLoaded: any;
+    listFilter?: string;
+    listFilterVersion?: number;
+    allListRecordsLoaded?: boolean;
     redirectOptions?: { redirect?: string; allowChange?: boolean };
     cancel: () => any;
     /*
@@ -767,6 +770,7 @@ declare module fng {
     order?: any; // e.g., { familyName: -1, givenName: -1 }
     skip?: number;
     concatenate?: boolean; // whether the list fields should be concatenated into a single .text property
+    search?: string; // case-insensitive text filter matched anywhere in any list field
   }
 
   interface ISubmissionsService {
