@@ -829,6 +829,23 @@ describe('BaseCtrl', function () {
         });
       });
 
+      it('leaves the request headers and body out of a failed $http response', function () {
+        scope.showError({
+          data: null,
+          status: 0,
+          config: {
+            method: 'POST',
+            url: '/api/login',
+            headers: {Authorization: 'Bearer secret-token'},
+            data: {password: 'secret-password'}
+          },
+          statusText: ''
+        });
+        expect(scope.errorMessage).not.toContain('secret-token');
+        expect(scope.errorMessage).not.toContain('secret-password');
+        expect(scope.errorMessage).toContain('/api/login');
+      });
+
       it('passes the type through the showErrorMessage event', function () {
         scope.$broadcast('showErrorMessage', {title: 'Saved', body: 'All done', type: 'success'});
         expect(scope.alertType).toEqual('success');
