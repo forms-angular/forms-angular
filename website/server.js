@@ -3,10 +3,10 @@ var path = require('path');
 var fs = require('fs');
 var FormsAngular;
 try {
-    FormsAngular = require('forms-angular');
+    FormsAngular = require('./../src/server/data_form');
 }
 catch (e) {
-    FormsAngular = require('./../src/server/data_form');
+    FormsAngular = require('forms-angular');
 }
 var fngAudit = require('fng-audit');
 var fngJqUpload = require('fng-jq-upload');

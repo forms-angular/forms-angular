@@ -3,9 +3,9 @@ const path = require('path');
 const fs = require('fs');
 let FormsAngular;
 try {
-  FormsAngular = require('forms-angular');
-} catch (e) {
   FormsAngular = require('./../src/server/data_form');
+} catch (e) {
+  FormsAngular = require('forms-angular');
 }
 const fngAudit = require('fng-audit');
 const fngJqUpload = require('fng-jq-upload');
