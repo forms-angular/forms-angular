@@ -2,8 +2,16 @@
     <error-display></error-display>
     <div ng-hide="!showLoading" class="loading">Loading&#8230;</div>
     <div ng-class="css('rowFluid')" class="page-header list-header">
-        <div class="header-lhs col-sm-8 span8">
+        <div class="header-lhs col-sm-6 span6">
             <h1>{{modelNameDisplay}}</h1>
+        </div>
+        <div class="header-rhs col-sm-6 span6 list-header-controls">
+            <search class="list-find">
+                <label for="listFindInput" class="list-find-label">Find</label>
+                <input type="search" id="listFindInput" name="listFind" class="form-control list-find-input"
+                       ng-model="listFilter" ng-model-options="{ debounce: 300 }"
+                       placeholder="Filter list..." autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
+            </search>
         </div>
     </div>
     <div class="page-body list-body">

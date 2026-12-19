@@ -78,6 +78,9 @@ module fng.services {
       addParameter('o', options.order);
       addParameter('s', options.skip);
       addParameter('c', options.concatenate);
+      if (options.search !== undefined && options.search !== '') {
+        addParameter('q', encodeURIComponent(options.search));
+      }
 
       return queryString;
     };

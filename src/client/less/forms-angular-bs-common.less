@@ -48,11 +48,42 @@
   margin: 15px 0;
 }
 
+.list-header-controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.list-find {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+
+.list-find-label {
+  margin: 0;
+  font-weight: normal;
+  font-size: 14px;
+}
+
+.list-find-input {
+  width: 220px;
+  margin-bottom: 0;
+}
+
 // "Mixins"
 .fixed-header {
   position: fixed;
+  left: 0;
+  right: 0;
   width: 100%;
-  margin-top: 11px;
+  margin-top: 0;
+  margin-left: 0;
+  margin-right: 0;
+  padding-top: 11px;
   z-index: 101;
 }
 

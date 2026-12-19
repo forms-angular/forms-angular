@@ -613,6 +613,9 @@ module fng.services {
         $scope.conversions = {};
         $scope.pageSize = 60;
         $scope.pagesLoaded = 0;
+        $scope.listFilter = '';
+        $scope.listFilterVersion = 0;
+        $scope.allListRecordsLoaded = false;
 
         sharedData.baseScope = $scope;
 
@@ -644,6 +647,16 @@ module fng.services {
             })
           }
         };
+
+        $scope.$watch('listFilter', function (newValue, oldValue) {
+          if (newValue !== oldValue) {
+            $scope.listFilterVersion = ($scope.listFilterVersion || 0) + 1;
+            $scope.pagesLoaded = 0;
+            $scope.recordList = [];
+            $scope.allListRecordsLoaded = false;
+            $scope.scrollTheList();
+          }
+        });
 
         $scope.getListData = function (record, fieldName) {
           return recordHandlerInstance.getListData(record, fieldName, $scope.listSchema, $scope);

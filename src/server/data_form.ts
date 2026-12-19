@@ -2737,7 +2737,45 @@ export class FormsAngular {
     const projection = this.generateListFieldProjection(req.resource);
     const listFields = Object.keys(projection);
     const aggregationParam = req.query.a ? JSON.parse(req.query.a) : null;
-    const findParam = req.query.f ? JSON.parse(req.query.f) : {};
+    let findParam = req.query.f ? JSON.parse(req.query.f) : {};
+    const searchParam =
+      typeof req.query.q === "string" ? req.query.q.trim() : "";
+    if (searchParam && listFields.length > 0) {
+      const escapedSearch = searchParam.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const orConditions = listFields.map((field) => {
+        const schemaPath = req.resource.model.schema.path(field);
+        const isStringField =
+          schemaPath &&
+          (schemaPath.instance === "String" ||
+            (schemaPath.instance === "Array" &&
+              (schemaPath as any).caster?.instance === "String"));
+        if (isStringField) {
+          return { [field]: { $regex: escapedSearch, $options: "i" } };
+        }
+        return {
+          $expr: {
+            $regexMatch: {
+              input: {
+                $convert: {
+                  input: "$" + field,
+                  to: "string",
+                  onError: "",
+                  onNull: "",
+                },
+              },
+              regex: escapedSearch,
+              options: "i",
+            },
+          },
+        };
+      });
+      const searchFilter = { $or: orConditions };
+      if (findParam && Object.keys(findParam).length > 0) {
+        findParam = { $and: [findParam, searchFilter] };
+      } else {
+        findParam = searchFilter;
+      }
+    }
     const limitParam = req.query.l ? JSON.parse(req.query.l) : 0;
     const skipParam = req.query.s ? JSON.parse(req.query.s) : 0;
     const orderParam = req.query.o

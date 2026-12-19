@@ -1146,7 +1146,12 @@ module fng.services {
       },
 
       scrollTheList: function scrollTheList($scope) {
+        if ($scope.allListRecordsLoaded) {
+          return;
+        }
         var pagesLoaded = $scope.pagesLoaded;
+        var filterVersion = $scope.listFilterVersion || 0;
+        var listFilter = $scope.listFilter ? $scope.listFilter.trim() : "";
         SubmissionsService.getPagedAndFilteredList($scope.modelName, {
           aggregate: ($location as any).$$search.a,
           find: ($location as any).$$search.f,
@@ -1154,7 +1159,11 @@ module fng.services {
           skip: pagesLoaded * $scope.pageSize,
           order: ($location as any).$$search.o,
           concatenate: false,
+          search: listFilter || undefined,
         }).then(function (response) {
+          if (($scope.listFilterVersion || 0) !== filterVersion) {
+            return;
+          }
           let data: any = response.data;
           if (angular.isArray(data)) {
             // if the options for the resource identified by $scope.modelName has disambiguation parameters,
@@ -1173,6 +1182,9 @@ module fng.services {
             if (pagesLoaded === $scope.pagesLoaded) {
               $scope.pagesLoaded++;
               $scope.recordList = $scope.recordList.concat(data);
+              if (data.length < $scope.pageSize) {
+                $scope.allListRecordsLoaded = true;
+              }
             } else {
               console.log(
                 "DEBUG: infinite scroll component asked for a page twice - the model was " +
