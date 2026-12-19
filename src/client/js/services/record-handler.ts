@@ -1571,7 +1571,13 @@ module fng.services {
               return error.data.message;
             } else {
               try {
-                return JSON.stringify(error);
+                // a failed $http response carries the request's headers (the sign-in token) and body (which can hold
+                // a password), so leave those out of what we show
+                const shown =
+                  error.config && typeof error.config === "object"
+                    ? { ...error, config: { method: error.config.method, url: error.config.url } }
+                    : error;
+                return JSON.stringify(shown);
               } catch (e) {
                 return error;
               }
