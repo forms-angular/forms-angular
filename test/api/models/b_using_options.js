@@ -77,13 +77,12 @@ var BSchema = new Schema({
   password: {type: String}
 });
 
-BSchema.pre('save', function (next) {
+BSchema.pre('save', async function () {
   // Check for rude words (well, the word "rude", actually) to show an error
 
   if (this.freeText && this.freeText.indexOf('rude') !== -1) {
-    return next(new Error('Wash your mouth!  You must not use rude words.'));
+    throw new Error('Wash your mouth!  You must not use rude words.');
   }
-  return next();
 });
 
 var B;

@@ -1,4 +1,4 @@
-import { Error, FilterQuery, Model, Types } from "mongoose";
+import { Error, Model, Types } from "mongoose";
 import {Express} from "express";
 
 declare module fngServer {
@@ -56,7 +56,7 @@ declare module fngServer {
         searchExactBonus?: boolean,     // false stops an exact match ranking this resource's results above those of more important resources
         onSave?: (doc, req, cb) => void,
         onSaveError?: (err:Error, req: Express.Request, res: Express.Response) => void,
-        findFunc?: (req: Express.Request, cb: (err:Error, criteria?: FilterQuery<any>) => void) => void,
+        findFunc?: (req: Express.Request, cb: (err:Error, criteria?: { [field: string]: any }) => void) => void,
         getOrgCriteria?: (userOrganisation: string) => Promise<any>
         idIsList?: IIdIsList,
         searchResultFormat?: ISearchResultFormatter,

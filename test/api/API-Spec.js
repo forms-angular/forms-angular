@@ -131,6 +131,18 @@ describe('API tests', function () {
             };
             fngInstance.schema()(mockReq, mockRes);
         });
+        it('describes the elements of an array, without the internals that Mongoose 9 adds', function (done) {
+            const mockReq = { params: { resourceName: 'd_array_example' } };
+            const mockRes = {
+                send: function (schema) {
+                    assert.equal(schema.specialSubjects.caster.instance, 'String');
+                    assert(!JSON.stringify(schema).includes('parentSchema'), 'should not include parentSchema');
+                    assert(!JSON.stringify(schema).includes('embeddedSchemaType'), 'should use the name caster');
+                    done();
+                }
+            };
+            fngInstance.schema()(mockReq, mockRes);
+        });
         it('supports enums with values and labels', function (done) {
             const mockReq = { params: { resourceName: 'b_using_options' } };
             const mockRes = {
@@ -1047,6 +1059,32 @@ describe('API tests', function () {
                             return obj.forename === 'Jenny';
                         }));
                         done();
+                    }
+                };
+                fngInstance.collectionGet()(mockReq, mockRes);
+            });
+            it('Should aggregate when the findFunc calls back with null, because it has nothing to restrict', function (done) {
+                const options = fngInstance.getResource('f_nested_schema').options;
+                const originalFindFunc = options.findFunc;
+                options.findFunc = (_req, cb) => cb(null, null);
+                const finish = (err) => {
+                    options.findFunc = originalFindFunc;
+                    done(err);
+                };
+                const mockReq = {
+                    url: '/api/f_nested_schema',
+                    query: { a: '[{"$match":{"surname":{"$exists":true}}},{"$project":{"_id":1}}]' },
+                    params: { resourceName: 'f_nested_schema' }
+                };
+                const mockRes = {
+                    status: () => mockRes,
+                    send: function (data) {
+                        try {
+                            assert(Array.isArray(data) && data.length > 0, 'should have returned the aggregated records');
+                            finish();
+                        } catch (e) {
+                            finish(e);
+                        }
                     }
                 };
                 fngInstance.collectionGet()(mockReq, mockRes);

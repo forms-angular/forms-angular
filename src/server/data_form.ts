@@ -1,4 +1,4 @@
-import { Document, FilterQuery, Mongoose, Types, Schema } from "mongoose";
+import { Document, Mongoose, Types, Schema } from "mongoose";
 import { Express } from "express";
 import { fngServer } from "./index";
 import Resource = fngServer.Resource;
@@ -22,6 +22,8 @@ import async from "async";
 let debug = false;
 
 type IHiddenFields = { [fieldName: string]: boolean };
+// Mongoose 9 renamed its FilterQuery type, so use our own to work with any version
+type FilterQuery<T> = { [field: string]: any };
 // One query made as part of a search: either on a single field, or (when combined) across all the search fields
 type ISearchItem = { resource: Resource; field?: string; combined?: boolean; filter?: any };
 
@@ -49,6 +51,11 @@ var entityMap = {
   "`": "&#x60;",
   "=": "&#x3D;",
 };
+
+// The type of an array's elements.  Mongoose 9 renamed caster to embeddedSchemaType.
+function embeddedTypeOf(schemaType: any): any {
+  return schemaType?.embeddedSchemaType ?? schemaType?.caster;
+}
 
 function escapeHtml(string) {
   return String(string).replace(/[&<>"'`=\/]/g, function fromEntityMap(s) {
@@ -1144,7 +1151,14 @@ export class FormsAngular {
   preprocess(resource: Resource, paths, formName?: string, formSchema?: any) {
     function processInternalObject(obj: any) {
       return Object.keys(obj).reduce((acc, cur) => {
+        // Mongoose 9 gives each path a reference to the schema it belongs to.  Following it would never end, and would
+        // send the details of hidden fields to the browser.
+        if (cur === "parentSchema") {
+          return acc;
+        }
         const curType = typeof obj[cur];
+        // the browser code knows this by the name it had before Mongoose 9
+        const outName = cur === "embeddedSchemaType" ? "caster" : cur;
         if (
           (!["$", "_"].includes(cur.charAt(0)) ||
             [
@@ -1166,16 +1180,16 @@ export class FormsAngular {
           if (val) {
             if (Array.isArray(val)) {
               if (val.length > 0) {
-                acc[cur] = val;
+                acc[outName] = val;
               }
             } else if (
               curType === "object" &&
               !(val instanceof Date) &&
               !(val instanceof RegExp)
             ) {
-              acc[cur] = processInternalObject(obj[cur]);
+              acc[outName] = processInternalObject(obj[cur]);
             } else {
-              acc[cur] = obj[cur];
+              acc[outName] = obj[cur];
             }
           }
         }
@@ -1221,9 +1235,7 @@ export class FormsAngular {
             // to do something with subSchemaInfo.hide here
           } else {
             // check for arrays
-            let realType = paths[element].caster
-              ? paths[element].caster
-              : paths[element];
+            let realType = embeddedTypeOf(paths[element]) || paths[element];
             if (!realType.instance) {
               if (realType.options.type) {
                 let type = realType.options.type(),
@@ -2127,7 +2139,11 @@ export class FormsAngular {
       resource.options.findFunc &&
       req?.route?.path !== "/api/:resourceName/:id/list"
     ) {
-      resource.options.findFunc(req, cb);
+      // findFuncs that don't need to restrict anything often call back with null.  mongoose 9 would take that to be the
+      // whole filter, and throw when anything (such as the results of an aggregation) was added to it
+      resource.options.findFunc(req, (err, queryObj) =>
+        cb(err, queryObj ?? undefined)
+      );
     } else {
       cb(null);
     }
@@ -2748,7 +2764,7 @@ export class FormsAngular {
           schemaPath &&
           (schemaPath.instance === "String" ||
             (schemaPath.instance === "Array" &&
-              (schemaPath as any).caster?.instance === "String"));
+              embeddedTypeOf(schemaPath)?.instance === "String"));
         if (isStringField) {
           return { [field]: { $regex: escapedSearch, $options: "i" } };
         }
