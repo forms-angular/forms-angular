@@ -632,6 +632,59 @@ describe('API tests', function () {
                 fngInstance.entityDelete()(mockReq, mockRes);
             });
         });
+        describe('deleting a record that is in use', function () {
+            const ObjectIdType = mongoose.Schema.Types.ObjectId;
+            const typeName = ObjectIdType.name;
+            let teacherId;
+            function deleteTeacher() {
+                return new Promise((resolve) => {
+                    const mockReq = {
+                        url: '/b_using_options/' + teacherId,
+                        params: { resourceName: 'b_using_options', id: teacherId.toString() }
+                    };
+                    let status;
+                    const mockRes = {
+                        status: function (code) {
+                            status = code;
+                            return this;
+                        },
+                        send: function (message) {
+                            resolve({ status, message });
+                        }
+                    };
+                    fngInstance.entityDelete()(mockReq, mockRes);
+                });
+            }
+            function setTypeName(name) {
+                Object.defineProperty(ObjectIdType, 'name', { value: name, configurable: true });
+                // the list of what can refer to a resource is only worked out once
+                delete fngInstance.getResource('b_using_options').options.dependents;
+            }
+            beforeEach(async function () {
+                const teacher = await mongoose.model('B').create({ surname: 'InUse', accepted: true });
+                teacherId = teacher._id;
+            });
+            afterEach(async function () {
+                setTypeName(typeName);
+                await mongoose.connection.db.collection('es').deleteMany({ surname: 'UsesTeacher' });
+                await mongoose.connection.db.collection('bs').deleteMany({ surname: 'InUse' });
+            });
+            // mongoose 9 renamed the class behind Schema.Types.ObjectId
+            ['ObjectId', 'SchemaObjectId'].forEach(function (name) {
+                it(`is refused when the schema type is called ${name}, until nothing uses it`, async function () {
+                    setTypeName(name);
+                    await mongoose.connection.db.collection('es').insertOne({ surname: 'UsesTeacher', teacher: teacherId });
+                    const refused = await deleteTeacher();
+                    assert.strictEqual(refused.status, 400);
+                    assert(refused.message.includes('e_referencing_another_collection'), refused.message);
+                    assert(await mongoose.model('B').findById(teacherId), 'Must not have deleted it');
+                    await mongoose.connection.db.collection('es').deleteMany({ surname: 'UsesTeacher' });
+                    const allowed = await deleteTeacher();
+                    assert.strictEqual(allowed.status, 200);
+                    assert(!(await mongoose.model('B').findById(teacherId)), 'Must have deleted it');
+                });
+            });
+        });
         describe('Search API', function () {
             it('should find a single match', function (done) {
                 const mockReq = {
