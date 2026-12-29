@@ -2498,8 +2498,12 @@ export class FormsAngular {
                 schemaType = schemaType[parts.shift()];
               }
               if (schemaType.type) {
+                // Mongoose 9 renamed the class behind Schema.Types.ObjectId (to SchemaObjectId), so its name can't be
+                // relied upon.  Its schemaName is "ObjectId" in every version, but the driver's own ObjectId class
+                // (mongoose.Types.ObjectId), which can also be used in a schema, only has a name.
                 if (
-                  schemaType.type.name === "ObjectId" &&
+                  (schemaType.type.schemaName === "ObjectId" ||
+                    schemaType.type.name === "ObjectId") &&
                   schemaType.ref === resource.resourceName
                 ) {
                   fldList.push(prefix + fld);
